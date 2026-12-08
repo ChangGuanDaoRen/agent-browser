@@ -43,16 +43,23 @@ def state_root() -> str:
 
 
 def normalize_owner(name: str | None) -> str:
-    """owner 名称消毒：只留字母数字 . _ -，其余换 _，去首尾点，空则 default。"""
+    """owner 名称消毒：只留字母数字 . _ -，其余换 _，去首尾点，空则 default。
+
+名字被改写或超过 48 字符时追加原文哈希后缀，防止不同 owner 撞成同一个身份。
+"""
     s = (name or "").strip()
     if not s:
         return DEFAULT_OWNER
-    s = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in s)
-    s = s.strip(".")
+    original = s
+    s = "".join(ch if (ch.isalnum() or ch in "._-") else "_" for ch in s).strip(".")
     if not s:
-        fallback = "owner-" + hashlib.sha1((name or "").encode("utf-8", "replace")).hexdigest()[:8]
-        return fallback
-    return s[:48]
+        return "owner-" + hashlib.sha1(original.encode("utf-8", "replace")).hexdigest()[:8]
+    if s == original and len(s) <= 48:
+        # 干净且没超长：原样返回，"pi" / "default" 这类常用名保持可读
+        return s
+    # 被改写过或超长：追加原文哈希，避免 agent/a、agent?a、agent:a 撞成同一个身份
+    digest = hashlib.sha256(original.encode("utf-8", "replace")).hexdigest()[:10]
+    return f"{s[:36]}-{digest}"
 
 
 def current_owner() -> str:

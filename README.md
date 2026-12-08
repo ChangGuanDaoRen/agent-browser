@@ -28,7 +28,7 @@
 | `proxy.pac` | 分流策略副本；运行期 PAC 由 `C:\tools\proxy` 的 8767 提供 |
 | `启动调试浏览器-*.vbs` | 双击入口（`C:\可执行\Edge调试.lnk` / `Chrome调试.lnk` 指向这里） |
 | `start.log` | 每次启动的检查与降级记录 |
-| `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（74 项） |
+| `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（81 项，`--stress N` 跑 N 轮下载竞争） |
 
 ## 注册为 MCP（pi）
 
@@ -48,6 +48,8 @@
 协议版本：接受 2024-11-05 起至 2026-07-28，声明最新版；只实现 `initialize`/`tools`/`ping`。
 
 每个工具调用都是**独立子进程**（`browser_cdp.py`），MCP 进程本身不碰浏览器。
+单次调用的超时可用 `BROWSER_TIMEOUT_<工具名>`（如 `BROWSER_TIMEOUT_HARVEST=600`）或 `BROWSER_MCP_TIMEOUT` 覆盖，
+单工具设置优先；超时到点整棵子进程被杀。
 好处：超时能真杀（`subprocess.run(timeout=)`），子进程 stdout 天然隔离，
 不会出现「线程杀不掉 + 全局 stdout 被重定向」把 stdio 协议写坏的老问题。
 
@@ -80,6 +82,8 @@ python browser_cdp.py quit
 - 导航失败（`nav_failed`）直接返回，不会退到旧页面上再点一次下载。
 - 没给 `--name` 时，默认名跟着 URL 的扩展名走（`.zip` 就是 `.zip`，认不出才留空用浏览器原名）。
 - 体积闸：CLI 默认 64 MB；**MCP 层是硬上限**，传更大的值会被夹到 64 MB 并回显 `maxBytesCappedFrom`。
+- 扩展名策略：`check` 只记录 `typeMatchesExt`，不据此拒绝——`.doc`/`.xlsx` 本身就是 zip 容器，
+  很多下载链接也没有扩展名，硬拒绝会误杀真文件。
 
 ## 更新
 
@@ -105,6 +109,7 @@ python smoke.py
   而 `curl -x` 正常；只能 `quit` 后重新 `launch`。
 - `eval` 里 JS 抛异常返回 `isError=true` + `error=javascript_exception`（带 message 与行列），不再冒充成功。
 - PAC 不可用是降级不是失败：`doctor` 会带 `degraded: true` 但退出码为 0，`launch` 也不再因此失败。
+  两边的降级判断共用 `health.degraded()`（PAC 不在 **或** 17890 没监听），不会再出现「启动器说降级、MCP 说正常」。
 
 ## 纪律
 

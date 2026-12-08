@@ -13,7 +13,8 @@
   E. owner 归属：消毒 / 端点 slug / 工作页读写 / 端点锁与操作锁互斥
   F. MCP：握手、工具清单、doctor 调用、未知工具、协议纯净性
   G. 行为（需 CDP）：本地 HTTP 服务 + 暂存→校验→原子交付 + 超限中止
-  H. 并发（需 CDP）：两个 owner 并行导航拿到不同的页
+  H. 并发（需 CDP）：两个 owner 并行导航拿到不同的页、同 owner 并行 nav 落同一页、
+     两个 owner 并发 harvest 内容不串线（--stress N 跑 N 轮）
 """
 from __future__ import annotations
 
@@ -23,7 +24,9 @@ import hashlib
 import http.server
 import json
 import os
+import pathlib
 import py_compile
+import re
 import shutil
 import subprocess
 import sys
@@ -71,8 +74,20 @@ class _Handler(http.server.BaseHTTPRequestHandler):
         pass
 
     def do_GET(self):
-        path = self.path.split("?")[0]
-        if path == "/small.pdf":
+        raw_path, _, query = self.path.partition("?")
+        path = raw_path
+        tag = ""
+        for kv in query.split("&"):
+            if kv.startswith("tag="):
+                tag = kv[4:]
+        if path == "/tagged.pdf" and tag:
+            body = PDF_BYTES + (b"%%TAG " + tag.encode("utf-8") + bytes([10]))
+            self.send_response(200)
+            self.send_header("Content-Type", "application/pdf")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+        elif path == "/small.pdf":
             body = PDF_BYTES
             self.send_response(200)
             self.send_header("Content-Type", "application/pdf")
@@ -375,16 +390,24 @@ def check_owner() -> None:
     """owner 归属：消毒、slug、读写隔离、端点锁，全都不需要浏览器。"""
     import browser_owner as O
 
-    cases = {"pi": "pi", "my agent": "my_agent", "a/b\\c": "a_b_c", "": "default", "..": None}
+    # 干净且在 48 字符内的名字原样保留；被改写或超长的追加 10 位哈希后缀
+    cases = [("pi", r"^pi$"), ("default", r"^default$"),
+             ("my agent", r"^my_agent-[0-9a-f]{10}$"),
+             ("a/b\\c", r"^a_b_c-[0-9a-f]{10}$"),
+             ("..", r"^owner-[0-9a-f]{8}$"),
+             ("x" * 80, r"^x{36}-[0-9a-f]{10}$")]
     bad = []
-    for k, want in cases.items():
+    for k, pattern in cases:
         got = O.normalize_owner(k)
-        if want is None:
-            if not got.startswith("owner-"):
-                bad.append(f"{k!r}->{got!r}")
-        elif got != want:
-            bad.append(f"{k!r}->{got!r}")
-    add("PASS" if not bad else "FAIL", f"owner 消毒 {len(cases)} 例" + ("" if not bad else f"：{bad}"))
+        if not re.fullmatch(pattern, got):
+            bad.append(f"{k[:12]!r}->{got!r}")
+    add("PASS" if not bad else "FAIL",
+        f"owner 消毒 {len(cases)} 例" + ("" if not bad else f"：{bad}"))
+    add("PASS" if O.normalize_owner("agent/a") != O.normalize_owner("agent?a")
+        and O.normalize_owner("agent:a") != O.normalize_owner("agent_a") else "FAIL",
+        "被改写的 owner 带哈希后缀、不会撞名")
+    add("PASS" if O.normalize_owner("agent/a") == O.normalize_owner("agent/a") else "FAIL",
+        "同一原文的 hash 后缀稳定")
     add("PASS" if O.normalize_owner("..") not in (".", "..", "") else "FAIL",
         f"owner 不会是纯点号（{O.normalize_owner('..')}）")
     add("PASS" if O.endpoint_slug("http://127.0.0.1:9225") == "127.0.0.1_9225" else "FAIL",
@@ -546,7 +569,79 @@ def check_concurrent_owners() -> None:
             subprocess.run(base + ["close", "--owner", owner], capture_output=True, timeout=60)
 
 
-def main() -> int:
+
+def check_concurrent_same_owner() -> None:
+    """同一个 owner 同时 nav：必须落在同一页且串行执行，不能一边导航一边被读。"""
+    base = [sys.executable, str(HERE / "browser_cdp.py")]
+    owner = "smoke-same"
+    urls = ["https://example.com/", "https://example.org/"]
+    procs = [subprocess.Popen(base + ["nav", u, "--owner", owner], stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=str(HERE))
+             for u in urls]
+    outs = []
+    for p in procs:
+        so, _ = p.communicate(timeout=150)
+        try:
+            outs.append(json.loads(so.strip().splitlines()[-1]))
+        except Exception:
+            outs.append({"ok": False, "error": f"bad output: {so[:120]}"})
+    ok = all(d.get("ok") for d in outs)
+    ids = {d.get("targetId") for d in outs}
+    add("PASS" if ok else "FAIL", f"同 owner 并行 nav 都成功（{[d.get('ok') for d in outs]}）")
+    add("PASS" if len(ids) == 1 else "FAIL", f"同 owner 并行 nav 落在同一页（{ids}）")
+    add("PASS" if outs and outs[0].get("url") in urls + ["https://example.com/", "https://example.org/"]
+        else "FAIL", f"最终停在其中一个目标（{outs[0].get('url') if outs else None}）")
+    with contextlib.suppress(Exception):
+        subprocess.run(base + ["close", "--owner", owner], capture_output=True, timeout=60)
+
+
+def check_concurrent_harvest(rounds: int = 1) -> None:
+    """两个 owner 同时 harvest 不同内容：下载目录与文件不许串线（校验 sha256）。"""
+    srv, base = serve()
+    cmd = [sys.executable, str(HERE / "browser_cdp.py"), "harvest"]
+    fails = []
+    for r in range(rounds):
+        dirs = {o: tempfile.mkdtemp(prefix=f"smoke-race-{o}-") for o in ("ra", "rb")}
+        procs = {}
+        for owner in ("ra", "rb"):
+            tag = f"{owner}{r}"
+            procs[owner] = subprocess.Popen(
+                cmd + [f"{base}/tagged.pdf?tag={tag}", "--out-dir", dirs[owner],
+                       "--name", f"{owner}.pdf", "--timeout", "40", "--new", "--close",
+                       "--owner", owner],
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                encoding="utf-8", cwd=str(HERE))
+        res = {}
+        for owner, p in procs.items():
+            so, _se = p.communicate(timeout=180)
+            try:
+                res[owner] = json.loads(so.strip().splitlines()[-1])
+            except Exception:
+                res[owner] = {"ok": False, "error": f"bad output: {so[:120]}"}
+        for owner in ("ra", "rb"):
+            d = res[owner]
+            want = (PDF_BYTES + b"%%TAG " + f"{owner}{r}".encode() + bytes([10]))
+            got = sorted(os.listdir(dirs[owner]))
+            if not d.get("ok"):
+                fails.append(f"{owner}: {d.get('error')}")
+                continue
+            if got != [f"{owner}.pdf"]:
+                fails.append(f"{owner}: 目录内容 {got}")
+                continue
+            blob = (pathlib.Path(dirs[owner]) / f"{owner}.pdf").read_bytes()
+            if blob != want:
+                fails.append(f"{owner}: 内容串线（{len(blob)} 字节，期望 {len(want)}）")
+            elif d.get("sha256") != hashlib.sha256(want).hexdigest():
+                fails.append(f"{owner}: sha256 不符")
+        for o in dirs:
+            shutil.rmtree(dirs[o], ignore_errors=True)
+    srv.shutdown()
+    srv.server_close()
+    add("PASS" if not fails else "FAIL",
+        f"两个 owner 并发 harvest ×{rounds} 不串线" + ("" if not fails else f"：{fails[:3]}"))
+
+
+def main(stress_rounds: int = 1) -> int:
     check_compile()
     check_configs()
     check_pac_and_launchers()
@@ -559,8 +654,10 @@ def main() -> int:
     check_harvest_behaviour(doctor)
     if doctor.get("cdp") == "up":
         check_concurrent_owners()
+        check_concurrent_same_owner()
+        check_concurrent_harvest(stress_rounds)
     else:
-        add("SKIP", "并发 owner 检查：CDP 没起")
+        add("SKIP", "并发检查（owner / 同 owner nav / 并发 harvest）：CDP 没起")
 
     fails = [m for lv, m in results if lv == "FAIL"]
     warns = [m for lv, m in results if lv == "WARN"]
@@ -575,4 +672,10 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    rounds = 1
+    for i, a in enumerate(sys.argv):
+        if a == "--stress" and i + 1 < len(sys.argv):
+            rounds = max(1, int(sys.argv[i + 1]))
+    if rounds > 1:
+        print(f"压力模式：并发 harvest 跑 {rounds} 轮")
+    sys.exit(main(rounds))

@@ -58,6 +58,7 @@ import browser_owner as _owner
 
 DEFAULT_ENDPOINT = "http://127.0.0.1:9225"
 PROXY_PORT = 17890  # browser-go unified port (was 7890 in the legacy suite)
+PAC_URL = "http://127.0.0.1:8767/proxy.pac"
 
 # Windows 控制台默认 cp936，被 dsh 以 UTF-8 解码会乱码；统一改成 UTF-8 输出
 for _stream in (sys.stdout, sys.stderr):
@@ -68,6 +69,14 @@ for _stream in (sys.stdout, sys.stderr):
 
 
 # ---------------------------------------------------------------- 基础工具
+
+def _http_ok(url: str, timeout: float = 2) -> bool:
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return 200 <= r.status < 300
+    except Exception:
+        return False
+
 
 def _json_out(rec: dict) -> None:
     print(json.dumps(rec, ensure_ascii=False), flush=True)
@@ -139,7 +148,15 @@ class CDP:
         if self.dead:
             return {"__err__": f"connection abandoned: {self.dead}"}
         with self._lock:
-            return self._call(method, params, session, timeout)
+            try:
+                return self._call(method, params, session, timeout)
+            except Exception as e:
+                # 断线、编码失败、JSON 解码失败：连接状态已不可信，作废掉，
+                # 否则下一次调用可能读到上一次的残包
+                self.dead = f"{type(e).__name__}: {e}"
+                with contextlib.suppress(Exception):
+                    self.ws.close()
+                return {"__err__": f"connection error: {self.dead}"}
 
     def _call(self, method: str, params: dict | None,
               session: str | None, timeout: float) -> dict:
@@ -205,7 +222,6 @@ def open_session(endpoint: str, target_id: str | None, create: bool,
     create=True 才强制新建（--new）。显式给 target_id 则直接接管归属。
     """
     owner = _owner.normalize_owner(owner or _owner.current_owner())
-    prev_remembered = _owner.read_worktab(endpoint, owner)
     with _owner.endpoint_lock(endpoint):
         ver = http_json(endpoint, "/json/version")
         cdp = CDP(ver["webSocketDebuggerUrl"])
@@ -214,7 +230,10 @@ def open_session(endpoint: str, target_id: str | None, create: bool,
             pages = [t for t in http_json(endpoint, "/json/list") if t.get("type") == "page"]
             ids = {t["id"] for t in pages}
             claimed = set(_owner.list_owners(endpoint).values())
+            # 必须在端点锁内读：锁外读会和别的 --new/--close 交错，
+            # 两个并发调用都会以为「原工作页是 O」，关闭时互相覆盖记录。
             remembered = _owner.read_worktab(endpoint, owner)
+            prev_remembered = remembered
             if create:
                 target_id = cdp.call("Target.createTarget", {"url": "about:blank"})["targetId"]
                 created = True
@@ -285,6 +304,7 @@ def cmd_doctor(args) -> int:
     except Exception as e:
         rec["cdp"] = "down"
         rec["cdp_err"] = f"{type(e).__name__}: {e}"
+    rec["pac"] = "up" if _http_ok(PAC_URL) else "down"
     okpx, infopx = tcp_ok("127.0.0.1", PROXY_PORT, timeout=2)
     rec["proxy_port"] = PROXY_PORT
     rec["proxy_listening"] = "listening" if okpx else "closed"
@@ -304,7 +324,9 @@ def cmd_doctor(args) -> int:
         rec["proxy_handshake"] = p_info
     # PAC/代理不可用只是降级：CDP 起来了就算成功，别把「起得来但外网不好走」
     # 和「根本没起来」混成同一个失败码（launch 会把这里的返回值直接透出去）。
-    rec["degraded"] = rec.get("proxy_listening") != "listening"
+    # 判断口径与启动器共用 health.degraded()，避免两边不一致。
+    import health
+    rec["degraded"] = health.degraded(rec.get("pac"), rec.get("proxy_listening"))
     _json_out(rec)
     return 0 if rec.get("cdp") == "up" else 2
 
@@ -366,11 +388,12 @@ def cmd_nav(args) -> int:
     me = _owner_arg(args)
     cdp, sid, tid, created, owner = open_session(
         args.endpoint, args.tab, create=getattr(args, "new", False), owner=me)
-    try:
-        with _page_op_lock(args.endpoint, tid):
+    with _page_op_lock(args.endpoint, tid):
+        try:
             return _nav_locked(args, cdp, sid, tid, created, owner)
-    finally:
-        close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False),
+                          args.endpoint, owner)
 
 
 def _nav_locked(args, cdp, sid, tid, created, owner) -> int:
@@ -401,8 +424,8 @@ def cmd_eval(args) -> int:
         return 2
     cdp, sid, tid, created, owner = open_session(
         args.endpoint, args.tab, create=getattr(args, "new", False), owner=_owner_arg(args))
-    try:
-        with _page_op_lock(args.endpoint, tid):
+    with _page_op_lock(args.endpoint, tid):
+        try:
             r = cdp.call("Runtime.evaluate",
                          {"expression": expr, "awaitPromise": True, "returnByValue": True},
                          sid, timeout=args.timeout)
@@ -423,8 +446,9 @@ def cmd_eval(args) -> int:
             _json_out({"ok": True, "owner": owner, "targetId": tid, "type": res.get("type"),
                        "value": res.get("value"), "description": res.get("description")})
             return 0
-    finally:
-        close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False),
+                          args.endpoint, owner)
 
 
 FETCH_JS = r"""
@@ -447,8 +471,8 @@ FETCH_JS = r"""
 def cmd_fetch(args) -> int:
     cdp, sid, tid, created, owner = open_session(
         args.endpoint, args.tab, create=getattr(args, "new", False), owner=_owner_arg(args))
-    try:
-        with _page_op_lock(args.endpoint, tid):
+    with _page_op_lock(args.endpoint, tid):
+        try:
             if args.nav:
                 cdp.call("Page.navigate", {"url": args.nav}, sid, timeout=70)
                 wait_ready(cdp, sid)
@@ -478,8 +502,9 @@ def cmd_fetch(args) -> int:
             meta["md5"] = hashlib.md5(data).hexdigest()
             _json_out(meta)
             return 0
-    finally:
-        close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False),
+                          args.endpoint, owner)
 
 
 ILLEGAL_NAME_CHARS = '<>:"|?*'
@@ -647,16 +672,19 @@ def cmd_harvest(args) -> int:
             _locks.enter_context(_page_op_lock(args.endpoint, tid))
             _locks.enter_context(_owner.op_lock(args.endpoint, "download",
                                                 timeout=args.timeout + 120))
-            return _harvest_locked(args, cdp, sid, tid, owner, stash, out_dir, max_bytes, name)
+            try:
+                return _harvest_locked(args, cdp, sid, tid, owner, stash, out_dir, max_bytes, name)
+            finally:
+                # 恢复下载设置必须在下载锁内：放到锁外会和下一个 harvest 的
+                # setDownloadBehavior 交错，把别人的 stash 目录改成默认 Downloads。
+                try:
+                    cdp.call("Browser.setDownloadBehavior", {"behavior": "default"}, timeout=15)
+                except Exception as e:
+                    print("[harvest] restore download behavior failed:",
+                          type(e).__name__, e, file=sys.stderr)
+                close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
     finally:
-        try:
-            if cdp is not None:
-                cdp.call("Browser.setDownloadBehavior", {"behavior": "default"})
-        except Exception:
-            pass
         shutil.rmtree(stash, ignore_errors=True)
-        if cdp is not None:
-            close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
 
 
 def _harvest_locked(args, cdp, sid, tid, owner, stash, out_dir, max_bytes, name) -> int:

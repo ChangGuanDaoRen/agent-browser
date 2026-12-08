@@ -16,6 +16,12 @@
   改成 subprocess + `subprocess.run(timeout=)`：超时真杀，stdout 天然隔离，
   顺带不必再摆弄 sys.argv / 环境变量。代价是每次调用多一次 Python 启动（约 0.15 s）。
 
+超时可用环境变量覆盖：BROWSER_TIMEOUT_<工具名>（如 BROWSER_TIMEOUT_HARVEST=600），
+或 BROWSER_MCP_TIMEOUT 统一改；单工具设置优先。
+
+注意：一个 MCP 实例同一时刻只处理一个工具调用（同步循环）。需要真并发就多开实例，
+按 owner 分页隔离；单实例并发要等哪天引入请求 ID → 子进程的任务表再做。
+
 归属（owner）优先级：工具参数 owner > 环境变量 BROWSER_OWNER > initialize 的
 clientInfo.name > "default"。clientInfo.name 只是「客户端实现名」，多个 pi 实例会撞车，
 真正需要区分身份时用环境变量或显式参数。owner 是协作标签，不是安全隔离：
@@ -45,10 +51,24 @@ MAX_BYTES_CAP = 64 << 20  # MCP 层硬上限：文档说「只能往小调」就
 STATE = {"owner": None, "client": None}
 
 # 单个工具的最长执行秒数（子进程会被真杀掉）。harvest 要等浏览器下载，给足余量。
-TOOL_TIMEOUT = {
+# 覆盖：BROWSER_TIMEOUT_<工具名>（如 BROWSER_TIMEOUT_HARVEST=600），
+# 或统一用 BROWSER_MCP_TIMEOUT 给所有工具换一个值；单工具优先。
+_DEFAULT_TIMEOUT = {
     "doctor": 40, "launch": 120, "tabs": 30, "nav": 100, "eval": 70,
     "fetch": 160, "harvest": 200, "check": 60, "close": 40, "quit": 40,
 }
+
+
+def _timeout_for(name: str) -> float:
+    raw = (os.environ.get(f"BROWSER_TIMEOUT_{name.upper()}")
+           or os.environ.get("BROWSER_MCP_TIMEOUT") or "")
+    try:
+        return max(1.0, float(raw))
+    except ValueError:
+        return float(_DEFAULT_TIMEOUT[name])
+
+
+TOOL_TIMEOUT = {name: _timeout_for(name) for name in _DEFAULT_TIMEOUT}
 
 
 def log(*args):

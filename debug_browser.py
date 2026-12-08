@@ -691,7 +691,9 @@ def cmd_doctor():
     listening = port_open(pport)
     out['proxy_listening'] = 'listening' if listening else 'closed'
     # 降级（PAC 不在 / 代理没起）只是警告：浏览器已经起来就不该返回失败码
-    out['degraded'] = (out['pac'] != 'up') or (not listening)
+    # 口径与 browser_cdp.doctor 共用 health.degraded()，别各写一套
+    import health
+    out['degraded'] = health.degraded(out['pac'], out['proxy_listening'])
     if not listening:
         out['proxy_note'] = ('%s not reachable; foreign sites fall back to '
                              'DIRECT and will fail on DNS pollution. Start a '
