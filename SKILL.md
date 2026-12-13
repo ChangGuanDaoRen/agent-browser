@@ -5,8 +5,8 @@ description: 用受控调试浏览器（Edge/Chrome，CDP 9225/9235）打开网�
 
 # browser（实现已搬到 C:\tools\agent-browser）
 
-本体不在 pi 里了，2026-12-02 迁到 `C:\tools\agent-browser\`（独立工具，多 agent 共用）。
-pi 通过 MCP 服务 **`browser`** 使用它，工具名 `mcp__browser__<action>`。
+本体不在 skills 目录里；2026-12-02 迁到 `C:\tools\agent-browser\`（独立工具，多 agent 共用）。
+任何支持 stdio MCP 的 agent 都能接它，服务名建议叫 **`browser`**，工具名形如 `mcp__browser__<action>`（前缀由客户端决定）。
 
 动手前先看一眼：`C:\tools\agent-browser\README.md`（布局、owner 规则、卸载办法都在那）。
 
