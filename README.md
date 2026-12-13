@@ -2,14 +2,14 @@
 
 给 agent 用的**受控调试浏览器**：Edge 与 Chrome 共用一套编排器，独立 profile、独立调试端口，通过 CDP 操作，并以 **MCP stdio 服务**暴露给多个 agent。
 
-配套 skill 只是指针：`~/.pi/agent/skills/browser/SKILL.md`（pi 启动时加载）。
-仓库里的 `SKILL.md` 就是这份指针文件；新机器上 `cp SKILL.md ~/.pi/agent/skills/browser/` 即可。
+配套 skill 只是一份指针文件：仓库里的 `SKILL.md`，放进你所用的 agent 的 skills 目录即可。
+pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills/browser/SKILL.md`，其它客户端按各自的约定放。
 
 ## 来源
 
 | 项 | 值 |
 |---|---|
-| 上游 | https://github.com/ChangGuanDaoRen/pi-browser-skill （自研，原放 `~/.pi/agent/skills/browser`） |
+| 上游 | https://github.com/ChangGuanDaoRen/agent-browser （自研，原放 `~/.pi/agent/skills/browser`） |
 | 迁移 | 2026-12-02 移到 `C:\tools` 统一管理，并改造为 MCP 服务 + 多 owner 标签隔离 |
 | 许可证 | MIT（见 `LICENSE`） |
 | 依赖 | Python 3（仅标准库 + `websocket-client`，见 `requirements.txt`）、Edge 或 Chrome |
@@ -30,21 +30,22 @@
 | `start.log` | 每次启动的检查与降级记录 |
 | `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（81 项，`--stress N` 跑 N 轮下载竞争） |
 
-## 注册为 MCP（pi）
+## 注册为 MCP 客户端
 
-`~/.pi/agent/mcp.json`：
+任何支持 stdio MCP 的客户端都能接（pi、Claude Code、Codex、Cursor 等），配置形状一样，只是文件位置不同：
 
 ```json
 "browser": {
-  "command": "C:/Users/ChangGuanDaoRen/scoop/apps/python313/current/python.exe",
-  "args": ["C:/tools/agent-browser/mcp_server.py"],
+  "command": "python",
+  "args": ["C:/path/to/agent-browser/mcp_server.py"],
   "exposure": "direct",
   "timeout": 300,
   "description": "受控调试浏览器（Edge/Chrome + CDP）：开页、读页、点填、下载"
 }
 ```
 
-其它 agent 只要支持 stdio MCP，用同样的 command/args 接即可。
+`command` 要写可执行文件本身（在 PATH 里的 `python`，或 `python.exe` 的绝对路径），`args` 指向 `mcp_server.py`。
+`exposure`、`timeout` 是部分客户端（如 pi）才有的字段，别家没有就删掉。
 协议版本：接受 2024-11-05 起至 2026-07-28，声明最新版；只实现 `initialize`/`tools`/`ping`。
 
 每个工具调用都是**独立子进程**（`browser_cdp.py`），MCP 进程本身不碰浏览器。
@@ -97,7 +98,7 @@ python smoke.py
 ## 卸载
 
 1. 关掉调试浏览器窗口（或 `python browser_cdp.py quit`）。
-2. 从 `~/.pi/agent/mcp.json` 删掉 `browser` 条目并 `/reload`。
+2. 从你所用客户端的 MCP 配置里删掉 `browser` 条目（pi 是 `~/.pi/agent/mcp.json`，改完 `/reload`）。
 3. 删掉本目录；删掉 `%USERPROFILE%\browser-state`；删掉 `C:\可执行\Edge调试.lnk`、`Chrome调试.lnk`。
 4. 想保住登录态就把 `profiles\` 先复制出去。
 
