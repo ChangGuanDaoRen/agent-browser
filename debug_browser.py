@@ -63,7 +63,7 @@ except Exception:
 ROOT = os.path.dirname(os.path.abspath(__file__))
 HERE = ROOT
 # 引擎选择：edge（默认）或 chrome。Chrome 用同目录下的 chrome\ 子目录与 chrome\debug_browser.py 垫片。
-ENGINE = (os.environ.get('BROWSER_ENGINE') or 'edge').strip().lower()
+ENGINE = (os.environ.get('BROWSER_ENGINE') or 'chrome').strip().lower()
 ENGINE_DIR = ROOT if ENGINE == 'edge' else os.path.join(ROOT, ENGINE)
 if not os.path.isdir(ENGINE_DIR):
     ENGINE_DIR = ROOT

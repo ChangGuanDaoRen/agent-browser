@@ -1,6 +1,6 @@
 ---
 name: browser
-description: 用受控调试浏览器（Edge/Chrome，CDP 9225/9235）打开网页、抓登录态页面、点击填表、下载文件。当需要登录后的内容、批量下载，或问「调试浏览器怎么开 / 为什么打不开」时用。纯读取的网页优先 web-search。
+description: 用受控 Chrome（agent 专用 profile，CDP 9235）打开网页、抓登录态页面、点击填表、下载文件。当需要登录后的内容、批量下载，或问「调试浏览器怎么开 / 为什么打不开」时用。纯读取的网页优先 web-search。
 ---
 
 # browser（实现已搬到 C:\tools\agent-browser）
@@ -38,6 +38,6 @@ description: 用受控调试浏览器（Edge/Chrome，CDP 9225/9235）打开网�
 
 ## 启动与排障
 
-双击 `C:\可执行\Edge调试.lnk`（9225）或 `Chrome调试.lnk`（9235），或让 MCP 调 `launch`。
+双击 `C:\可执行\chrome.lnk` 或 `Chrome调试.lnk`（同一个入口：`C:\tools\agent-browser\启动调试浏览器-Chrome.vbs`，CDP 9235），或让 MCP 调 `launch`。
 启动日志在 `C:\tools\agent-browser\start.log`，降级（PAC 不可用 → 直连）那里会有 WARNING。
-登录态在 `C:\tools\agent-browser\profiles\{edge,chrome}`，和日常浏览器完全隔离。
+登录态在 `C:\tools\agent-browser\profiles\chrome`；2026-12-15 起 agent 只能用 Chrome，且这份 profile 与日常 Chrome 共用（不再使用 Chrome 默认 profile）。

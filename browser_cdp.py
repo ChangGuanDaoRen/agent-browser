@@ -6,8 +6,9 @@
 `PermissionError: [WinError 5]`；而裸 WebSocket + Runtime.evaluate 足够干完
 「导航 / 读页面 / 页面内取字节 / 浏览器原生下载」这四件事。
 
-前置：一个带 --remote-debugging-port 的 Chrome/Edge。当前自包含实例由
-本目录的 `启动调试浏览器-Edge.vbs`（9225）或 `启动调试浏览器-Chrome.vbs`（9235）启动；
+前置：一个带 --remote-debugging-port 的 Chrome（9235，agent 专用 profile，2026-12-15 起
+Edge 停用、日常 Chrome 也走这份 profile）。当前实例由
+本目录的 `启动调试浏览器-Chrome.vbs`（9235）启动；
 旧 9223 套件已退役，`--endpoint` 仍可指向任意调试端口；
 Chrome 136 起默认 user-data-dir 不允许开调试端口，所以实例必须是非默认 profile。
 
@@ -56,7 +57,7 @@ import urllib.request
 
 import browser_owner as _owner
 
-DEFAULT_ENDPOINT = "http://127.0.0.1:9225"
+DEFAULT_ENDPOINT = "http://127.0.0.1:9235"
 PROXY_PORT = 17890  # browser-go unified port (was 7890 in the legacy suite)
 PAC_URL = "http://127.0.0.1:8767/proxy.pac"
 

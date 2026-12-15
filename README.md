@@ -1,6 +1,6 @@
 # agent-browser — 受控调试浏览器（CDP + MCP）
 
-给 agent 用的**受控调试浏览器**：Edge 与 Chrome 共用一套编排器，独立 profile、独立调试端口，通过 CDP 操作，并以 **MCP stdio 服务**暴露给多个 agent。
+给 agent 用的**受控调试浏览器**：2026-12-15 起**只支持 Chrome**（Edge 停用），agent 专用 profile 与日常 Chrome 共用同一份（不再使用 Chrome 默认 profile），CDP 端口 9235，通过 CDP 操作，并以 **MCP stdio 服务**暴露给多个 agent。
 
 配套 skill 只是一份指针文件：仓库里的 `SKILL.md`，放进你所用的 agent 的 skills 目录即可。
 pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills/browser/SKILL.md`，其它客户端按各自的约定放。
@@ -12,7 +12,7 @@ pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills
 | 上游 | https://github.com/ChangGuanDaoRen/agent-browser （自研，原放 `~/.pi/agent/skills/browser`） |
 | 迁移 | 2026-12-02 移到 `C:\tools` 统一管理，并改造为 MCP 服务 + 多 owner 标签隔离 |
 | 许可证 | MIT（见 `LICENSE`） |
-| 依赖 | Python 3（仅标准库 + `websocket-client`，见 `requirements.txt`）、Edge 或 Chrome |
+| 依赖 | Python 3（仅标准库 + `websocket-client`，见 `requirements.txt`）、Chrome |
 
 ## 布局
 
@@ -23,10 +23,10 @@ pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills
 | `browser_owner.py` | owner 标签归属、端点锁（选页）、操作锁（整段操作 / 下载） |
 | `debug_browser.py` | 启动器（起浏览器、选 PAC/代理、等 CDP、写 `start.log`） |
 | `chrome/debug_browser.py` | Chrome 垫片：设 `BROWSER_ENGINE=chrome` 后转调上面的实现 |
-| `config.json` / `chrome/config.json` | 浏览器路径、CDP 端口（9225/9235）、PAC、代理串 |
-| `profiles/edge` `profiles/chrome` | 两套登录态，**独立于日常浏览器**，删掉等于所有登录重来 |
+| `config.json` / `chrome/config.json` | 浏览器路径、CDP 端口（Chrome 9235；Edge 9225 已停用）、PAC、代理串 |
+| `profiles/chrome` | 登录态；**与日常 Chrome 共用同一份**（2026-12-15 从 Chrome 默认 profile 迁入），删掉等于所有登录重来；`profiles/edge` 已停用 |
 | `proxy.pac` | 分流策略副本；运行期 PAC 由 `C:\tools\proxy` 的 8767 提供 |
-| `启动调试浏览器-*.vbs` | 双击入口（`C:\可执行\Edge调试.lnk` / `Chrome调试.lnk` 指向这里） |
+| `启动调试浏览器-Chrome.vbs` | 双击入口（`C:\可执行\chrome.lnk`、`Chrome调试.lnk` 都指向这里；Edge 的 vbs 已停用） |
 | `start.log` | 每次启动的检查与降级记录 |
 | `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（81 项，`--stress N` 跑 N 轮下载竞争） |
 
@@ -40,7 +40,7 @@ pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills
   "args": ["C:/path/to/agent-browser/mcp_server.py"],
   "exposure": "direct",
   "timeout": 300,
-  "description": "受控调试浏览器（Edge/Chrome + CDP）：开页、读页、点填、下载"
+  "description": "受控 Chrome（agent 专用 profile + CDP 9235）：开页、读页、点填、下载"
 }
 ```
 
@@ -74,7 +74,7 @@ python browser_cdp.py close
 python browser_cdp.py quit
 ```
 
-`python debug_browser.py launch` / `wscript 启动调试浏览器-Edge.vbs`，Chrome 把 `debug_browser.py` 换 `chrome\debug_browser.py`。
+`python chrome\debug_browser.py launch` / `wscript 启动调试浏览器-Chrome.vbs`（root 的 `debug_browser.py` 现在也默认 chrome 引擎）。
 
 ## 下载落盘规则（harvest）
 

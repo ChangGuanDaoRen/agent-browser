@@ -2,7 +2,7 @@
   "name": "chrome-debug",
   "label": "Chrome debug browser",
   "browser_exe": "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
-  "source_user_data": "",
+  "source_user_data": "C:\\Users\\ChangGuanDaoRen\\AppData\\Local\\Google\\Chrome\\User Data",
   "sync_login_state": false,
   "cdp_port": 9235,
   "pac_port": 8767,

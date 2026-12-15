@@ -38,8 +38,8 @@ import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CLI = os.path.join(HERE, "browser_cdp.py")
-LAUNCH = {"edge": os.path.join(HERE, "debug_browser.py"),
-          "chrome": os.path.join(HERE, "chrome", "debug_browser.py")}
+# 2026-12-15 委员长令：agent 只能用 Chrome。Edge 代码保留但不再暴露，launch 只认 chrome。
+LAUNCH = {"chrome": os.path.join(HERE, "chrome", "debug_browser.py")}
 
 SERVER_NAME = "agent-browser"
 SERVER_VERSION = "1.1.0"
@@ -132,9 +132,9 @@ def tool_doctor(args):
 
 
 def tool_launch(args):
-    engine = (args.get("engine") or "edge").strip().lower()
-    if engine not in LAUNCH:
-        raise ValueError(f"engine 只能是 edge 或 chrome，收到 {engine}")
+    engine = (args.get("engine") or "chrome").strip().lower()
+    if engine != "chrome":
+        raise ValueError(f"只支持 chrome（Edge 已停用），收到 {engine}")
     return _run_cli([LAUNCH[engine], "launch"], TOOL_TIMEOUT["launch"],
                     env_extra={"BROWSER_ENGINE": engine})
 
@@ -236,12 +236,12 @@ def tool_quit(args):
 TOOLS = [
     ("doctor", "探活：CDP 端口是否在跑、代理 17890 是否监听、Google 是直连还是走代理。"
                "只读，不打开任何页面。",
-     {"type": "object", "properties": {"endpoint": {"type": "string", "description": "CDP 端点，默认 http://127.0.0.1:9225"}}},
+     {"type": "object", "properties": {"endpoint": {"type": "string", "description": "CDP 端点，默认 http://127.0.0.1:9235"}}},
      tool_doctor),
-    ("launch", "启动受控调试浏览器（独立 profile，会弹出一个浏览器窗口）。已在跑时复用。"
+    ("launch", "启动受控 Chrome（agent 专用 profile，与日常 Chrome 共用；会弹出窗口）。已在跑时复用。"
                "有副作用，先问过用户再用。",
      {"type": "object", "properties": {
-         "engine": {"type": "string", "enum": ["edge", "chrome"], "description": "默认 edge"}}},
+         "engine": {"type": "string", "enum": ["chrome"], "description": "只支持 chrome（默认）"}}},
      tool_launch),
     ("tabs", "列当前所有标签页，标出每个页归属哪个 agent（owner）以及是不是你自己的工作页。",
      {"type": "object", "properties": {"owner": {"type": "string"}}},
