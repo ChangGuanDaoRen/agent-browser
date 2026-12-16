@@ -24,9 +24,9 @@ pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills
 | `debug_browser.py` | 启动器（起浏览器、选 PAC/代理、等 CDP、写 `start.log`） |
 | `chrome/debug_browser.py` | Chrome 垫片：设 `BROWSER_ENGINE=chrome` 后转调上面的实现 |
 | `config.json` / `chrome/config.json` | 浏览器路径、CDP 端口（Chrome 9235；Edge 9225 已停用）、PAC、代理串 |
-| `profiles/chrome` | 用户与所有 agent **唯一的** Chrome profile（2026-12-15 从 Chrome 默认 profile 全量复制）；删掉等于所有登录重来；`profiles/edge` 已移出到备份；不要再从默认 profile 自动同步 |
+| `profiles/chrome` | 用户与所有 agent **唯一的** Chrome profile（2026-12-15 从 Chrome 默认 profile 全量复制）；删掉等于所有登录重来；`profiles/edge` 已移出到备份；不要再从默认 profile 自动同步。2026-12-16 默认 profile 已冻结：`User Data` 移到 `C:\central\temp\trash\20261216\Chrome-default-profile-frozen`，不再使用 |
 | `proxy.pac` | 分流策略副本；运行期 PAC 由 `C:\tools\proxy` 的 8767 提供 |
-| `启动调试浏览器-Chrome.vbs` | 双击入口（`C:\可执行\chrome.lnk`、`Chrome调试.lnk` 及任务栏/快速启动的 `Google Chrome.lnk` 都指向这里；Edge 启动器已移出） |
+| `启动调试浏览器-Chrome.vbs` | 双击入口（保留 `C:\可执行\chrome.lnk`、`Chrome调试.lnk` 两个入口；2026-12-16 起其它 Chrome 快捷方式已清掉，Quick Launch 的 Google Chrome.lnk 已移到 trash） |
 | `bin/chrome.exe` + `src/chrome_launcher.c` | Win+R / ShellExecute `chrome` 入口：HKCU `App Paths\chrome.exe` 指向它，转发参数给 `chrome\debug_browser.py launch`，确保 `chrome` 命令也只会起 agent-browser 的 profile（CDP 9235） |
 | `start.log` | 每次启动的检查与降级记录 |
 | `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（81 项，`--stress N` 跑 N 轮下载竞争） |
