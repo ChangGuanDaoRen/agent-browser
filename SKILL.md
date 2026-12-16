@@ -40,4 +40,4 @@ description: 用受控 Chrome（agent 专用 profile，CDP 9235）打开网页�
 
 双击 `C:\可执行\chrome.lnk` 或 `Chrome调试.lnk`（同一个入口：`C:\tools\agent-browser\启动调试浏览器-Chrome.vbs`，CDP 9235），或让 MCP 调 `launch`。任务栏/快速启动里的 Google Chrome 快捷方式也指向这个入口：手动启动 Chrome 默认就是 agent-browser（CDP 9235 + `profiles/chrome`）。
 启动日志在 `C:\tools\agent-browser\start.log`，降级（PAC 不可用 → 直连）那里会有 WARNING。
-登录态在 `C:\tools\agent-browser\profiles\chrome`；用户和所有 agent 共用这一份（Chrome 默认 profile 已保留原样但不再使用）。**所有 agent 只能使用 Chrome，不得使用 Edge 或其它浏览器。**
+登录态在 `C:\tools\agent-browser\profiles\chrome`；用户和所有 agent 共用这一份（Chrome 默认 profile 已保留原样但不再使用）。Win+R 输入 `chrome` 也一样（HKCU App Paths 已指到 `bin\chrome.exe` 转发到本启动器）。Chrome 158 的 App-Bound Encryption 不能靠复制 profile 迁移 Cookie（复制后 Chrome 会丢弃解不开的 Cookie），登录要在 `profiles/chrome` 里重新做一次。**所有 agent 只能使用 Chrome，不得使用 Edge 或其它浏览器。**

@@ -19,7 +19,12 @@ Function Quote(s)
     Quote = q & s & q
 End Function
 
-rc = sh.Run(Quote(py) & " " & Quote(helper) & " launch", 0, True)
+Dim argStr, a
+argStr = ""
+For Each a In WScript.Arguments
+    argStr = argStr & " " & Quote(Replace(a, Chr(34), "\" & Chr(34)))
+Next
+rc = sh.Run(Quote(py) & " " & Quote(helper) & " launch" & argStr, 0, True)
 If rc <> 0 Then
     MsgBox "Launch / doctor FAILED (exit " & rc & "). See browser-agent\chrome\start.log.", 16, "Chrome debug browser (browser-agent\chrome)"
     WScript.Quit rc

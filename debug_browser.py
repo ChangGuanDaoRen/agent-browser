@@ -581,8 +581,9 @@ def cmd_grant():
     return 0
 
 
-def cmd_launch():
+def cmd_launch(extra_args=None):
     """Optional login-state import -> PAC service -> launch the profile -> wait for CDP."""
+    extra_args = list(extra_args or [])
     browser = browser_path()
     if not browser or not os.path.isfile(browser):
         log('ERROR browser exe missing: %s (checked config + Program Files)'
@@ -594,6 +595,12 @@ def cmd_launch():
         st, _ = http_get('http://127.0.0.1:%d/json/version' % cdp_port)
         if st == 200:
             log('NOTE CDP port %d already answers; reusing the running instance.' % cdp_port)
+            # 已有实例：同一 user-data-dir 再启动一次会被 Chrome 转发给现有进程：
+            # 带 URL 时在现有实例里开页/切窗，不带参数时开新窗口（手动点 Chrome 的预期）。
+            try:
+                subprocess.Popen([browser, '--user-data-dir=%s' % PROFILE, *extra_args], cwd=HERE)
+            except Exception as e:
+                log('WARNING forward to running instance failed: %s' % e)
             # The PAC service is a separate process and may have died since the
             # browser started. The browser keeps working from its cached script,
             # but a browser restart would lose it - so self-heal here instead of
@@ -647,6 +654,7 @@ def cmd_launch():
         *proxy_args,
         '--no-first-run',
         '--no-default-browser-check',
+        *extra_args,
     ]
     subprocess.Popen(args, cwd=HERE)
     log('launched %s with %s' % (os.path.basename(browser), proxy_note))
@@ -713,7 +721,7 @@ def main():
     if cmd == 'serve-pac':
         return cmd_serve_pac()
     if cmd == 'launch':
-        return cmd_launch()
+        return cmd_launch(sys.argv[2:])
     if cmd == 'grant':
         return cmd_grant()
     if cmd == 'doctor':

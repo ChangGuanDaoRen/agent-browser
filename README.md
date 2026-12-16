@@ -27,6 +27,7 @@ pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills
 | `profiles/chrome` | 用户与所有 agent **唯一的** Chrome profile（2026-12-15 从 Chrome 默认 profile 全量复制）；删掉等于所有登录重来；`profiles/edge` 已移出到备份；不要再从默认 profile 自动同步 |
 | `proxy.pac` | 分流策略副本；运行期 PAC 由 `C:\tools\proxy` 的 8767 提供 |
 | `启动调试浏览器-Chrome.vbs` | 双击入口（`C:\可执行\chrome.lnk`、`Chrome调试.lnk` 及任务栏/快速启动的 `Google Chrome.lnk` 都指向这里；Edge 启动器已移出） |
+| `bin/chrome.exe` + `src/chrome_launcher.c` | Win+R / ShellExecute `chrome` 入口：HKCU `App Paths\chrome.exe` 指向它，转发参数给 `chrome\debug_browser.py launch`，确保 `chrome` 命令也只会起 agent-browser 的 profile（CDP 9235） |
 | `start.log` | 每次启动的检查与降级记录 |
 | `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（81 项，`--stress N` 跑 N 轮下载竞争） |
 
