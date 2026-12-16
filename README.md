@@ -2,14 +2,13 @@
 
 给 agent 用的**受控调试浏览器**：2026-12-15 起**只支持 Chrome**（Edge 停用）；唯一 profile 是 `profiles/chrome`，**用户和所有 agent 共用这一份**（Chrome 默认 profile 不再使用，日常 Chrome 快捷方式也改指本启动器）；CDP 端口 9235，通过 CDP 操作，并以 **MCP stdio 服务**暴露给多个 agent。所有 agent 只能用 Chrome，不得使用 Edge 或其它浏览器。
 
-配套 skill 只是一份指针文件：仓库里的 `SKILL.md`，放进你所用的 agent 的 skills 目录即可。
-pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills/browser/SKILL.md`，其它客户端按各自的约定放。
+配套 Skill 已剥离到独立的 `agent-skills` 项目（标准格式 `browser/SKILL.md`），本仓库只保留 MCP 服务实现与说明；Host 可通过 `MY_AGENT_SKILLS_DIR` / `AGENT_SKILLS_DIR` 读取该资产。
 
 ## 来源
 
 | 项 | 值 |
 |---|---|
-| 上游 | https://github.com/ChangGuanDaoRen/agent-browser （自研，原放 `~/.pi/agent/skills/browser`） |
+| 上游 | https://github.com/ChangGuanDaoRen/agent-browser （自研，原放 `~/.pi/agent/skills/browser`；Skill 资产现由独立 `agent-skills` 项目维护） |
 | 迁移 | 2026-12-02 移到 `C:\tools` 统一管理，并改造为 MCP 服务 + 多 owner 标签隔离 |
 | 许可证 | MIT（见 `LICENSE`） |
 | 依赖 | Python 3（仅标准库 + `websocket-client`，见 `requirements.txt`）、Chrome |
