@@ -595,12 +595,13 @@ def cmd_launch(extra_args=None):
         st, _ = http_get('http://127.0.0.1:%d/json/version' % cdp_port)
         if st == 200:
             log('NOTE CDP port %d already answers; reusing the running instance.' % cdp_port)
-            # 已有实例：同一 user-data-dir 再启动一次会被 Chrome 转发给现有进程：
-            # 带 URL 时在现有实例里开页/切窗，不带参数时开新窗口（手动点 Chrome 的预期）。
-            try:
-                subprocess.Popen([browser, '--user-data-dir=%s' % PROFILE, *extra_args], cwd=HERE)
-            except Exception as e:
-                log('WARNING forward to running instance failed: %s' % e)
+            # 已有实例：带参数（URL 等）才转发给现有进程，在现有实例里开页/切窗；
+            # 不带参数（Win+R 敲 chrome、点快捷方式）只复用、不再 Popen，避免每次多开一个空窗口（2026-12-16 修）。
+            if extra_args:
+                try:
+                    subprocess.Popen([browser, '--user-data-dir=%s' % PROFILE, *extra_args], cwd=HERE)
+                except Exception as e:
+                    log('WARNING forward to running instance failed: %s' % e)
             # The PAC service is a separate process and may have died since the
             # browser started. The browser keeps working from its cached script,
             # but a browser restart would lose it - so self-heal here instead of
