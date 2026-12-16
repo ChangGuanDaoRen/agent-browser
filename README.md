@@ -1,6 +1,6 @@
 # agent-browser — 受控调试浏览器（CDP + MCP）
 
-给 agent 用的**受控调试浏览器**：2026-12-15 起**只支持 Chrome**（Edge 停用），agent 专用 profile 与日常 Chrome 共用同一份（不再使用 Chrome 默认 profile），CDP 端口 9235，通过 CDP 操作，并以 **MCP stdio 服务**暴露给多个 agent。
+给 agent 用的**受控调试浏览器**：2026-12-15 起**只支持 Chrome**（Edge 停用）；唯一 profile 是 `profiles/chrome`，**用户和所有 agent 共用这一份**（Chrome 默认 profile 不再使用，日常 Chrome 快捷方式也改指本启动器）；CDP 端口 9235，通过 CDP 操作，并以 **MCP stdio 服务**暴露给多个 agent。所有 agent 只能用 Chrome，不得使用 Edge 或其它浏览器。
 
 配套 skill 只是一份指针文件：仓库里的 `SKILL.md`，放进你所用的 agent 的 skills 目录即可。
 pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills/browser/SKILL.md`，其它客户端按各自的约定放。
@@ -24,9 +24,9 @@ pi 是 `~/.pi/agent/skills/browser/SKILL.md`，Claude Code 是 `~/.claude/skills
 | `debug_browser.py` | 启动器（起浏览器、选 PAC/代理、等 CDP、写 `start.log`） |
 | `chrome/debug_browser.py` | Chrome 垫片：设 `BROWSER_ENGINE=chrome` 后转调上面的实现 |
 | `config.json` / `chrome/config.json` | 浏览器路径、CDP 端口（Chrome 9235；Edge 9225 已停用）、PAC、代理串 |
-| `profiles/chrome` | 登录态；**与日常 Chrome 共用同一份**（2026-12-15 从 Chrome 默认 profile 迁入），删掉等于所有登录重来；`profiles/edge` 已停用 |
+| `profiles/chrome` | 用户与所有 agent **唯一的** Chrome profile（2026-12-15 从 Chrome 默认 profile 全量复制）；删掉等于所有登录重来；`profiles/edge` 已移出到备份；不要再从默认 profile 自动同步 |
 | `proxy.pac` | 分流策略副本；运行期 PAC 由 `C:\tools\proxy` 的 8767 提供 |
-| `启动调试浏览器-Chrome.vbs` | 双击入口（`C:\可执行\chrome.lnk`、`Chrome调试.lnk` 都指向这里；Edge 的 vbs 已停用） |
+| `启动调试浏览器-Chrome.vbs` | 双击入口（`C:\可执行\chrome.lnk`、`Chrome调试.lnk` 及任务栏/快速启动的 `Google Chrome.lnk` 都指向这里；Edge 启动器已移出） |
 | `start.log` | 每次启动的检查与降级记录 |
 | `smoke.py` | 自检：静态 / 纯函数 / owner / 锁 / MCP 协议 / 假 CDP / 真机并发（81 项，`--stress N` 跑 N 轮下载竞争） |
 

@@ -38,6 +38,6 @@ description: 用受控 Chrome（agent 专用 profile，CDP 9235）打开网页�
 
 ## 启动与排障
 
-双击 `C:\可执行\chrome.lnk` 或 `Chrome调试.lnk`（同一个入口：`C:\tools\agent-browser\启动调试浏览器-Chrome.vbs`，CDP 9235），或让 MCP 调 `launch`。
+双击 `C:\可执行\chrome.lnk` 或 `Chrome调试.lnk`（同一个入口：`C:\tools\agent-browser\启动调试浏览器-Chrome.vbs`，CDP 9235），或让 MCP 调 `launch`。任务栏/快速启动里的 Google Chrome 快捷方式也指向这个入口：手动启动 Chrome 默认就是 agent-browser（CDP 9235 + `profiles/chrome`）。
 启动日志在 `C:\tools\agent-browser\start.log`，降级（PAC 不可用 → 直连）那里会有 WARNING。
-登录态在 `C:\tools\agent-browser\profiles\chrome`；2026-12-15 起 agent 只能用 Chrome，且这份 profile 与日常 Chrome 共用（不再使用 Chrome 默认 profile）。
+登录态在 `C:\tools\agent-browser\profiles\chrome`；用户和所有 agent 共用这一份（Chrome 默认 profile 已保留原样但不再使用）。**所有 agent 只能使用 Chrome，不得使用 Edge 或其它浏览器。**
