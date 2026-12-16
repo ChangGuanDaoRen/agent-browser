@@ -4,3 +4,5 @@ __pycache__/
 profiles/
 browser-profiles/
 bin/
+login_state.json
+chrome/proxy.pac
