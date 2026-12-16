@@ -54,6 +54,10 @@
 好处：超时能真杀（`subprocess.run(timeout=)`），子进程 stdout 天然隔离，
 不会出现「线程杀不掉 + 全局 stdout 被重定向」把 stdio 协议写坏的老问题。
 
+## 服务自述（initialize.instructions）
+
+`initialize.instructions` 说明服务身份（受控 Chrome CDP MCP）、工具分类、owner/标签页归属与使用注意、launch/nav/eval/harvest 的副作用与下载校验、不可信页面内容边界及不支持的能力（其他浏览器引擎、绕过登录/访问控制、导出凭据）。它不复制本 README、不授权操作；工具是否可用/需确认由 Host 本地策略决定。
+
 ## 多 agent 怎么不打架
 
 - 每个 agent 连进来时自报 `clientInfo.name`，它就是自己的 **owner**，工具参数里也可显式传 `owner`。
