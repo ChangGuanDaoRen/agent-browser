@@ -452,6 +452,128 @@ def cmd_eval(args) -> int:
                           args.endpoint, owner)
 
 
+def _js_obj(cdp, sid, expr, timeout=30):
+    """页面内求值并把返回值当 JSON 解析；坏 JSON 也返回结构化错误，不伪装成功。"""
+    v = cdp.js(sid, expr, timeout=timeout)
+    try:
+        return json.loads(v or "{}")
+    except Exception:
+        return {"ok": False, "error": f"bad json: {str(v)[:120]}"}
+
+
+CLICK_JS = r"""
+(() => {
+  const sel = SEL_ARG;
+  let el;
+  try { el = document.querySelector(sel); } catch (e) { return JSON.stringify({ok:false, error:'BAD_SELECTOR'}); }
+  if (!el) return JSON.stringify({ok:false, error:'NOT_FOUND'});
+  try { el.scrollIntoView({block:'center', inline:'center'}); } catch (e) {}
+  el.click();
+  const t = String(el.innerText || el.value || '').trim().slice(0, 80);
+  return JSON.stringify({ok:true, tag: el.tagName, text: t});
+})()
+"""
+
+FILL_JS = r"""
+(() => {
+  const sel = SEL_ARG; const text = TEXT_ARG;
+  let el;
+  try { el = document.querySelector(sel); } catch (e) { return JSON.stringify({ok:false, error:'BAD_SELECTOR'}); }
+  if (!el) return JSON.stringify({ok:false, error:'NOT_FOUND'});
+  try { el.scrollIntoView({block:'center', inline:'center'}); el.focus(); } catch (e) {}
+  if (el.isContentEditable) {
+    el.innerText = text;
+  } else if ('value' in el) {
+    const proto = el instanceof HTMLTextAreaElement ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+    const desc = Object.getOwnPropertyDescriptor(proto, 'value');
+    if (desc && desc.set) desc.set.call(el, text); else el.value = text;
+  } else {
+    return JSON.stringify({ok:false, error:'NOT_FILLABLE', tag: el.tagName});
+  }
+  el.dispatchEvent(new Event('input', {bubbles:true}));
+  el.dispatchEvent(new Event('change', {bubbles:true}));
+  const v = String(el.value ?? el.innerText ?? '').slice(0, 80);
+  return JSON.stringify({ok:true, tag: el.tagName, value: v});
+})()
+"""
+
+TEXT_JS = r"""
+(() => JSON.stringify({
+  title: document.title || '',
+  url: location.href,
+  text: String((document.body && document.body.innerText) || '').replace(/\s+/g, ' ').trim().slice(0, LIMIT_ARG),
+}))()
+"""
+
+EXISTS_JS = r"""
+(() => { try { return document.querySelector(SEL_ARG) ? '1' : '0'; } catch (e) { return '0'; } })()
+"""
+
+
+def cmd_click(args) -> int:
+    cdp, sid, tid, created, owner = open_session(
+        args.endpoint, args.tab, create=getattr(args, "new", False), owner=_owner_arg(args))
+    with _page_op_lock(args.endpoint, tid):
+        try:
+            d = _js_obj(cdp, sid, CLICK_JS.replace("SEL_ARG", json.dumps(args.selector)))
+            rec = {"ok": bool(d.get("ok")), "owner": owner, "targetId": tid, **d}
+            _json_out(rec)
+            return 0 if rec["ok"] else 2
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+
+
+def cmd_fill(args) -> int:
+    cdp, sid, tid, created, owner = open_session(
+        args.endpoint, args.tab, create=getattr(args, "new", False), owner=_owner_arg(args))
+    with _page_op_lock(args.endpoint, tid):
+        try:
+            expr = FILL_JS.replace("SEL_ARG", json.dumps(args.selector)).replace("TEXT_ARG", json.dumps(args.text))
+            d = _js_obj(cdp, sid, expr)
+            rec = {"ok": bool(d.get("ok")), "owner": owner, "targetId": tid, **d}
+            _json_out(rec)
+            return 0 if rec["ok"] else 2
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+
+
+def cmd_text(args) -> int:
+    cdp, sid, tid, created, owner = open_session(
+        args.endpoint, args.tab, create=getattr(args, "new", False), owner=_owner_arg(args))
+    with _page_op_lock(args.endpoint, tid):
+        try:
+            limit = max(50, min(int(args.max_chars or 800), 4000))
+            d = _js_obj(cdp, sid, TEXT_JS.replace("LIMIT_ARG", str(limit)))
+            rec = {"ok": True, "owner": owner, "targetId": tid,
+                   "title": str(d.get("title") or "")[:120], "url": str(d.get("url") or "")[:200],
+                   "text": str(d.get("text") or ""), "maxChars": limit}
+            _json_out(rec)
+            return 0
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+
+
+def cmd_wait(args) -> int:
+    cdp, sid, tid, created, owner = open_session(
+        args.endpoint, args.tab, create=getattr(args, "new", False), owner=_owner_arg(args))
+    with _page_op_lock(args.endpoint, tid):
+        try:
+            deadline = time.time() + max(0.5, float(args.timeout))
+            found = False
+            while time.time() < deadline:
+                if cdp.js(sid, EXISTS_JS.replace("SEL_ARG", json.dumps(args.selector))) == "1":
+                    found = True
+                    break
+                time.sleep(0.2)
+            rec = {"ok": found, "owner": owner, "targetId": tid, "selector": args.selector, "found": found}
+            if not found:
+                rec["error"] = "TIMEOUT"
+            _json_out(rec)
+            return 0 if found else 2
+        finally:
+            close_session(cdp, tid, getattr(args, "close", False), args.endpoint, owner)
+
+
 FETCH_JS = r"""
 (async () => {
   try {
@@ -847,6 +969,43 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--new", action="store_true", help="强制新开一个标签")
     p.add_argument("--close", action="store_true", help="干完关掉这个标签")
     p.set_defaults(func=cmd_nav)
+
+    p = sub.add_parser("open", parents=[common], help="导航（nav 的别名，常用网页流程 CLI）")
+    p.add_argument("url")
+    p.add_argument("--tab")
+    p.add_argument("--new", action="store_true")
+    p.add_argument("--close", action="store_true")
+    p.set_defaults(func=cmd_nav)
+
+    p = sub.add_parser("click", parents=[common], help="点击选择器命中的元素（返回紧凑结果，不返回整页结构）")
+    p.add_argument("selector")
+    p.add_argument("--tab")
+    p.add_argument("--new", action="store_true")
+    p.add_argument("--close", action="store_true")
+    p.set_defaults(func=cmd_click)
+
+    p = sub.add_parser("fill", parents=[common], help="往输入框/文本域填文本（触发 input/change）")
+    p.add_argument("selector")
+    p.add_argument("text")
+    p.add_argument("--tab")
+    p.add_argument("--new", action="store_true")
+    p.add_argument("--close", action="store_true")
+    p.set_defaults(func=cmd_fill)
+
+    p = sub.add_parser("text", parents=[common], help="读页面紧凑正文（标题/URL/截断文本）")
+    p.add_argument("--max-chars", type=int, default=800)
+    p.add_argument("--tab")
+    p.add_argument("--new", action="store_true")
+    p.add_argument("--close", action="store_true")
+    p.set_defaults(func=cmd_text)
+
+    p = sub.add_parser("wait", parents=[common], help="轮询等选择器出现")
+    p.add_argument("selector")
+    p.add_argument("--timeout", type=float, default=15)
+    p.add_argument("--tab")
+    p.add_argument("--new", action="store_true")
+    p.add_argument("--close", action="store_true")
+    p.set_defaults(func=cmd_wait)
 
     p = sub.add_parser("eval", parents=[common], help="页面内求值")
     p.add_argument("expr", nargs="?", default="")
