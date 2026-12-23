@@ -683,7 +683,8 @@ def cmd_doctor():
     host, pport = proxy_host_port()
     out = {'name': CFG['name'], 'cdp_port': int(CFG['cdp_port']),
            'pac_port': int(CFG['pac_port']), 'pac_url': CFG['pac_url'],
-           'proxy_server': PROXY_SERVER}
+           # 如实报告：没配就是空，不能把内部默认值说成「已配置固定代理」
+           'proxy_server': CFG.get('proxy_server') or ''}
     st, body = http_get('http://127.0.0.1:%d/json/version' % int(CFG['cdp_port']))
     if st == 200:
         out['cdp'] = 'up'

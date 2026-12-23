@@ -167,10 +167,16 @@ def check_configs() -> None:
             cfg = read_json(cfg_path)
             exe = Path(str(cfg.get("browser_exe", "")))
             add("PASS" if exe.is_file() else "FAIL", f"{label} 浏览器存在: {exe}")
-            for key in ("name", "cdp_port", "pac_port", "pac_url", "proxy_server"):
+            for key in ("name", "cdp_port", "pac_port", "pac_url"):
                 add("PASS" if cfg.get(key) not in (None, "") else "FAIL", f"{label}.{key} = {cfg.get(key)}")
-            add("PASS" if str(cfg.get("proxy_server", "")).endswith(":17890") else "WARN",
-                f"{label}.proxy_server 指向统一端口: {cfg.get('proxy_server')}")
+            # proxy_server 可选：不写 = 不使用固定代理（交给 TUN 或直连）。
+            # 2026-12-23 起 Chrome 配置不再写它，避免校园网等内网地址被送进远端节点。
+            ps = str(cfg.get("proxy_server") or "")
+            if ps:
+                add("PASS" if ps.endswith(":17890") else "WARN",
+                    f"{label}.proxy_server 指向统一端口: {ps}")
+            else:
+                add("PASS", f"{label}.proxy_server 未配置（直连，不使用固定代理）")
         except Exception as e:  # noqa: BLE001
             add("FAIL", f"读取 {cfg_path.relative_to(HERE)}: {e}")
 

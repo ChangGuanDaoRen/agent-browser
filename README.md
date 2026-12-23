@@ -22,9 +22,9 @@
 | `browser_owner.py` | owner 标签归属、端点锁（选页）、操作锁（整段操作 / 下载） |
 | `debug_browser.py` | 启动器（起浏览器、选 PAC/代理、等 CDP、写 `start.log`） |
 | `chrome/debug_browser.py` | Chrome 垫片：设 `BROWSER_ENGINE=chrome` 后转调上面的实现 |
-| `config.json` / `chrome/config.json` | 浏览器路径、CDP 端口（Chrome 9235；Edge 9225 已停用）、PAC、代理串 |
+| `config.json` / `chrome/config.json` | 浏览器路径、CDP 端口（Chrome 9235；Edge 9225 已停用）、PAC、代理串（`proxy_server`，不写 = 直连，不使用固定代理） |
 | `profiles/chrome` | 用户与所有 agent **唯一的** Chrome profile（2026-12-15 从 Chrome 默认 profile 全量复制）；删掉等于所有登录重来；`profiles/edge` 已移出到备份；不要再从默认 profile 自动同步。2026-12-16 默认 profile 已冻结：`User Data` 移到 `C:\central\temp\trash\20261216\Chrome-default-profile-frozen`，不再使用 |
-| `proxy.pac` | 分流策略副本；运行期 PAC 由 `C:\tools\proxy` 的 8767 提供 |
+| `proxy.pac` | 分流策略副本（历史参考）；8767 的 PAC 服务已停用（`C:\tools\proxy` 冒烟检查为「PAC 8767 已无服务监听」），Chrome 现在直接走 TUN/直连 |
 | `启动调试浏览器-Chrome.vbs` | 双击入口（保留 `C:\可执行\chrome.lnk`、`Chrome调试.lnk` 两个入口；2026-12-16 起其它 Chrome 快捷方式已清掉，Quick Launch 的 Google Chrome.lnk 已移到 trash） |
 | `bin/chrome.exe` + `src/chrome_launcher.c` | Win+R / ShellExecute `chrome` 入口：HKCU `App Paths\chrome.exe` 指向它，转发参数给 `chrome\debug_browser.py launch`，确保 `chrome` 命令也只会起 agent-browser 的 profile（CDP 9235） |
 | `start.log` | 每次启动的检查与降级记录 |

@@ -6,6 +6,5 @@
   "sync_login_state": false,
   "cdp_port": 9235,
   "pac_port": 8767,
-  "pac_url": "http://127.0.0.1:8767/proxy.pac",
-  "proxy_server": "127.0.0.1:17890"
+  "pac_url": "http://127.0.0.1:8767/proxy.pac"
 }
