@@ -75,6 +75,7 @@
 - 同一Host的并行会话默认共享同一owner（`MEMORY_AGENT_ID`）；需要更多并行身份时，另配MCP条目或设置不同`BROWSER_OWNER`。上游没有逐工具owner参数。
 - profile守卫：launcher通过PowerShell `Get-NetTCPConnection`找到9235监听PID，再用`Get-CimInstance Win32_Process`核对进程名`chrome.exe`、命令行含`--remote-debugging-port=9235`与`--user-data-dir=C:\tools\agent-browser\profiles\chrome`，且`/json/version`的`Browser`为`Chrome/`、WebSocket为`127.0.0.1:9235`；任一不符则拒绝连接，不退回launch。
 - 补丁缺失或哈希不匹配、配置不合规、官方版本不是1.17.0时launcher fail-closed，防止误跑未过滤页面的官方裸包。
+- 守卫探测的PowerShell调用超时30秒，失败不重试；超时即拒绝启动。
 
 ## 下载与文件纪律
 

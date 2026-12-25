@@ -68,7 +68,7 @@ function probeChromeProcess() {
   try {
     const out = execFileSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], {
       encoding: 'utf8',
-      timeout: 8000,
+      timeout: 30000,
       windowsHide: true,
     });
     const line = out.trim().split(/\r?\n/).filter(Boolean).pop() || '{}';
