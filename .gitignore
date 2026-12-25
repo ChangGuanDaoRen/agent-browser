@@ -6,3 +6,5 @@ browser-profiles/
 bin/
 login_state.json
 chrome/proxy.pac
+chrome-devtools/node_modules/
+temp/

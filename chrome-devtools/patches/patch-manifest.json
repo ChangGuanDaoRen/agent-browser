@@ -1,0 +1,15 @@
+{
+  "version": "1.17.0",
+  "marker": "AGENT_BROWSER_OWNER_PATCH_V1",
+  "files": {
+    "out/Default/gen/src/McpContext.js": {
+      "originalSha256": "45b4c381604bbea2a5492ffdd491e6cb2a3f34da537cd646239c8217f989cdba",
+      "patchedSha256": "3e59dfcfac2023b68807d0c0d4bc38ab924995fec7fa9346b05c625ae7729b89"
+    },
+    "out/Default/gen/src/index.js": {
+      "originalSha256": "6098afc2349ace139ef9964bcd1f569722d5ef07d9f6e96d620816dae616ae92",
+      "patchedSha256": "e4b59675bc598b37ed69c4574b1bb9811e735f6c804a847ffe4469c2385514c0"
+    }
+  },
+  "generatedAt": "2026-12-24T13:51:22.027Z"
+}

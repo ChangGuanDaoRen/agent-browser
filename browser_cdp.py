@@ -223,6 +223,7 @@ def open_session(endpoint: str, target_id: str | None, create: bool,
     create=True 才强制新建（--new）。显式给 target_id 则直接接管归属。
     """
     owner = _owner.normalize_owner(owner or _owner.current_owner())
+    require_owner_page = os.environ.get("BROWSER_REQUIRE_OWNER_PAGE") == "1"
     with _owner.endpoint_lock(endpoint):
         ver = http_json(endpoint, "/json/version")
         cdp = CDP(ver["webSocketDebuggerUrl"])
@@ -235,7 +236,16 @@ def open_session(endpoint: str, target_id: str | None, create: bool,
             # 两个并发调用都会以为「原工作页是 O」，关闭时互相覆盖记录。
             remembered = _owner.read_worktab(endpoint, owner)
             prev_remembered = remembered
-            if create:
+            if require_owner_page:
+                if create:
+                    cdp.close()
+                    raise RuntimeError("browser-local 不能新建页面；请先用 browser 的 new_page 创建自有页面")
+                if remembered in ids:
+                    target_id = remembered
+                else:
+                    cdp.close()
+                    raise RuntimeError("当前 owner 没有打开的自有页面；请先用 browser 的 new_page 创建页面")
+            elif create:
                 target_id = cdp.call("Target.createTarget", {"url": "about:blank"})["targetId"]
                 created = True
             elif remembered in ids:

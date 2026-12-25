@@ -1,0 +1,14 @@
+{
+  "name": "agent-browser-chrome-devtools",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Local owner-isolated wrapper deployment of chrome-devtools-mcp for agent-browser",
+  "scripts": {
+    "prepare-upstream": "node patches/apply-owner-patch.mjs",
+    "check": "node --check launcher.mjs && node --check owner-state.mjs && node patches/apply-owner-patch.mjs --check && node --test --test-concurrency=1 tests/*.test.mjs"
+  },
+  "dependencies": {
+    "chrome-devtools-mcp": "file:vendor/chrome-devtools-mcp-1.17.0.tgz"
+  }
+}
