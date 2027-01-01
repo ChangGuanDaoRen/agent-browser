@@ -9,7 +9,7 @@
 | 项 | 值 |
 |---|---|
 | 官方上游 | https://github.com/ChromeDevTools/chrome-devtools-mcp ，固定npm包`chrome-devtools-mcp@1.17.0`，BSD-3-Clause；本地部署在`chrome-devtools/`并打owner隔离补丁 |
-| 本地补充 | https://github.com/ChangGuanDaoRen/agent-browser（远端仓库名未改，本地目录为 browser-mcp；自研 Python 服务，MIT，见 `LICENSE`） |
+| 本地补充 | https://github.com/ChangGuanDaoRen/browser-mcp（自研 Python 服务，MIT，见 `LICENSE`） |
 | 依赖 | Node.js（官方包要求`^20.19.0 || ^22.12.0 || >=23`，本机v26.13.1）、下载离线tarball、Python 3与`websocket-client`、Chrome |
 | 固定版本 | `chrome-devtools/vendor/chrome-devtools-mcp-1.17.0.tgz`，SHA-512记录在`chrome-devtools/patches/README.md`与npm元数据中；运行时禁止`@latest` |
 
