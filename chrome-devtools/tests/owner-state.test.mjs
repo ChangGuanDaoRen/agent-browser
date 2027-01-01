@@ -8,7 +8,7 @@ import {DEFAULT_ENDPOINT, endpointSlug, normalizeOwner, ownerFileFor, readWorkta
 import {verifyChromeEndpoint, verifyConfig, verifyUpstream} from '../launcher.mjs';
 
 test('owner slug and state file match browser_owner.py', () => {
-  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-browser-owner-test-'));
+  const temp = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-mcp-owner-test-'));
   const oldState = process.env.BROWSER_STATE_DIR;
   process.env.BROWSER_STATE_DIR = temp;
   try {
@@ -35,7 +35,7 @@ test('owner slug and state file match browser_owner.py', () => {
     const names = ['codex', 'a/b', '名字 空格'];
     const script = [
       'import json, sys',
-      'sys.path.insert(0, r"C:\\tools\\agent-browser")',
+      'sys.path.insert(0, r"C:\\tools\\browser-mcp")',
       'import browser_owner as O',
       'print(json.dumps([O.normalize_owner(x) for x in json.loads(sys.argv[1])], ensure_ascii=False))',
     ].join('; ');
@@ -65,7 +65,7 @@ test('profile guard verifies listener command line and fails closed on wrong pro
   const fakeFetch = async () => ({ok: true, json: async () => ({Browser: 'Chrome/159.0.0.0', webSocketDebuggerUrl: 'ws://127.0.0.1:9235/devtools/browser/test'})});
   const ok = await verifyChromeEndpoint({
     fetchImpl: fakeFetch,
-    probeImpl: () => ({listener: true, pid: 456, name: 'chrome.exe', commandLine: '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --user-data-dir=C:\\tools\\agent-browser\\profiles\\chrome --remote-debugging-port=9235'}),
+    probeImpl: () => ({listener: true, pid: 456, name: 'chrome.exe', commandLine: '"C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe" --user-data-dir=C:\\tools\\browser-mcp\\profiles\\chrome --remote-debugging-port=9235'}),
   });
   assert.equal(ok.status, 'verified');
   assert.equal(ok.pid, 456);

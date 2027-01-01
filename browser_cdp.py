@@ -239,12 +239,12 @@ def open_session(endpoint: str, target_id: str | None, create: bool,
             if require_owner_page:
                 if create:
                     cdp.close()
-                    raise RuntimeError("browser-local 不能新建页面；请先用 browser 的 new_page 创建自有页面")
+                    raise RuntimeError("browser-mcp 不能新建页面；请先用 browser-mcp 的 new_page 创建自有页面")
                 if remembered in ids:
                     target_id = remembered
                 else:
                     cdp.close()
-                    raise RuntimeError("当前 owner 没有打开的自有页面；请先用 browser 的 new_page 创建页面")
+                    raise RuntimeError("当前 owner 没有打开的自有页面；请先用 browser-mcp 的 new_page 创建页面")
             elif create:
                 target_id = cdp.call("Target.createTarget", {"url": "about:blank"})["targetId"]
                 created = True

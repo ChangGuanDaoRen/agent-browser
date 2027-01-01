@@ -13,7 +13,7 @@ Subcommands:
   doctor      report CDP / PAC / proxy status as JSON
   grant       issue the agent authorization card (also done by launch)
 
-Edge flavour of the browser-agent debug helper (2026-11-11). The Chrome
+Edge flavour of the browser-mcp debug helper (2026-11-11). The Chrome
 flavour lives in ./chrome; both share ./agent-control and the 8767 PAC service.
   proxy.pac is GENERATED from config.json ("proxy_server"), so the foreign
   rule always points at the browser-go unified port 127.0.0.1:17890 instead
@@ -36,7 +36,7 @@ There is no time limit any more - the window IS the grant.
 Why this exists: Chrome 136+ ignores --remote-debugging-port on the DEFAULT
 user-data-dir, so a separate profile is required. A file:// PAC URL is
 silently ignored by Chrome 156, so the PAC must be served over local HTTP.
-Only this folder (browser-agent, Edge engine) is touched; the Chrome engine
+Only this folder (browser-mcp, Edge engine) is touched; the Chrome engine
 lives in ./chrome and shares the same agent-control and PAC. No existing
 process is ever killed.
 """
@@ -70,7 +70,7 @@ if not os.path.isdir(ENGINE_DIR):
 with open(os.path.join(ENGINE_DIR, 'config.json'), 'r', encoding='utf-8') as _f:
     CFG = json.load(_f)
 
-# profile 跟着工具走：C:\tools\agent-browser\profiles\<engine>
+# profile 跟着工具走：C:\tools\browser-mcp\profiles\<engine>
 # （2026-12-02 从 ~/.pi/agent/browser-profiles 迁出，工具不再绑定 pi）
 _DEFAULT_PROFILE = os.path.join(ROOT, 'profiles', ENGINE)
 PROFILE = CFG.get('user_data_dir') or _DEFAULT_PROFILE

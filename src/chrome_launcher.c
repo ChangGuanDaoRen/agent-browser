@@ -1,5 +1,5 @@
 /*
- * Win+R / App Paths 入口：把 "chrome" 统一转到 agent-browser 的 Chrome 启动器。
+ * Win+R / App Paths 入口：把 "chrome" 统一转到 browser-mcp 的 Chrome 启动器。
  * 参数原样转发（URL、flags）；实际启动由 chrome\debug_browser.py launch 负责：
  * --user-data-dir=profiles\chrome + --remote-debugging-port=9235 + PAC/代理。
  */
@@ -49,7 +49,7 @@ static void append_arg(wchar_t **buf, size_t *len, size_t *cap, const wchar_t *a
 
 int wmain(int argc, wchar_t **argv) {
     const wchar_t *pyw = L"C:\\Users\\ChangGuanDaoRen\\scoop\\apps\\python313\\current\\pythonw.exe";
-    const wchar_t *helper = L"C:\\tools\\agent-browser\\chrome\\debug_browser.py";
+    const wchar_t *helper = L"C:\\tools\\browser-mcp\\chrome\\debug_browser.py";
     size_t cap = 4096, len = 0;
     wchar_t *cmd = (wchar_t *)malloc(cap * sizeof(wchar_t));
     if (!cmd) return 1;
@@ -65,7 +65,7 @@ int wmain(int argc, wchar_t **argv) {
     si.cb = sizeof(si);
     ZeroMemory(&pi, sizeof(pi));
     BOOL ok = CreateProcessW(NULL, cmd, NULL, NULL, FALSE, CREATE_NO_WINDOW, NULL,
-                             L"C:\\tools\\agent-browser", &si, &pi);
+                             L"C:\\tools\\browser-mcp", &si, &pi);
     DWORD err = ok ? 0 : GetLastError();
     if (ok) {
         CloseHandle(pi.hThread);

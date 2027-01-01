@@ -104,7 +104,7 @@ function pdfBytes() {
   return Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(3000, 0x20), Buffer.from('\n%%EOF\n')]);
 }
 
-test('browser-local only uses the owned page and validates downloads', async t => {
+test('browser-mcp only uses the owned page and validates downloads', async t => {
   let version;
   try {
     version = await fetch(`${ENDPOINT}/json/version`, {signal: AbortSignal.timeout(1500)});
@@ -131,7 +131,7 @@ test('browser-local only uses the owned page and validates downloads', async t =
   });
   await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
   const port = server.address().port;
-  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-browser-local-e2e-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-mcp-local-e2e-'));
   const outDir = path.join(stateDir, 'out');
   fs.mkdirSync(outDir, {recursive: true});
   const owner = 'e2e-local-owner';
@@ -166,7 +166,7 @@ test('browser-local only uses the owned page and validates downloads', async t =
       out_dir: outDir,
       name: 'must-not-deliver.pdf',
     });
-    assert.equal(noPage.isError, true, 'browser-local must not claim or create a page');
+    assert.equal(noPage.isError, true, 'browser-mcp must not claim or create a page');
     assert.match(noPage.text, /没有打开的自有页面|new_page/i);
     assert.equal(fs.existsSync(path.join(outDir, 'must-not-deliver.pdf')), false);
     await noPageLocal.stop();
@@ -208,7 +208,7 @@ test('browser-local only uses the owned page and validates downloads', async t =
       out_dir: outDir,
       new: true,
     });
-    assert.equal(refusedNew.isError, true, 'browser-local must reject page creation');
+    assert.equal(refusedNew.isError, true, 'browser-mcp must reject page creation');
 
     await official.call('close_page', {pageId});
     const after = await official.call('list_pages');

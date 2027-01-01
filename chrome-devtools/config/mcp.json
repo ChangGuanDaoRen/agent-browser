@@ -7,7 +7,7 @@
   "javascriptEvaluation": true,
   "fileNavigations": false,
   "allowUnrestrictedPaths": false,
-  "filesystemRoot": ["C:\\central", "C:\\tools\\agent-browser\\temp"],
+  "filesystemRoot": ["C:\\central", "C:\\tools\\browser-mcp\\temp"],
   "redactNetworkHeaders": true,
   "experimentalDevtools": false,
   "experimentalVision": false,

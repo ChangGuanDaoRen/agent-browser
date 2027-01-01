@@ -1,7 +1,7 @@
 Option Explicit
-' Chrome debug browser (browser-agent\chrome) - one-click launcher (CDP 9235, PAC 8767).
+' Chrome debug browser (browser-mcp\chrome) - one-click launcher (CDP 9235, PAC 8767).
 ' ASCII on purpose: wscript decodes .vbs as ANSI; Chinese would garble.
-' Runs browser-agent\chrome\debug_browser.py (Chrome engine + CDP 9235 profile),
+' Runs browser-mcp\chrome\debug_browser.py (Chrome engine + CDP 9235 profile),
 ' same agent-control / PAC as the Edge debug browser. See the Edge launcher or the root AGENTS.md.
 Dim sh, fso, here, py, helper, q, rc
 Set sh = CreateObject("WScript.Shell")
@@ -10,7 +10,7 @@ here = fso.GetParentFolderName(WScript.ScriptFullName)
 q = Chr(34)
 py = FindPython("python.exe", here)
 If py = "" Then
-    MsgBox "python.exe not found (PATH and this folder). Install Python 3 and add it to PATH.", 16, "Chrome debug browser (browser-agent)"
+    MsgBox "python.exe not found (PATH and this folder). Install Python 3 and add it to PATH.", 16, "Chrome debug browser (browser-mcp)"
     WScript.Quit 2
 End If
 helper = here & "\chrome\debug_browser.py"
@@ -26,7 +26,7 @@ For Each a In WScript.Arguments
 Next
 rc = sh.Run(Quote(py) & " " & Quote(helper) & " launch" & argStr, 0, True)
 If rc <> 0 Then
-    MsgBox "Launch / doctor FAILED (exit " & rc & "). See browser-agent\chrome\start.log.", 16, "Chrome debug browser (browser-agent\chrome)"
+    MsgBox "Launch / doctor FAILED (exit " & rc & "). See browser-mcp\chrome\start.log.", 16, "Chrome debug browser (browser-mcp\chrome)"
     WScript.Quit rc
 End If
 WScript.Quit 0

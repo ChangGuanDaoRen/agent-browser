@@ -528,7 +528,7 @@ def check_mcp() -> None:
         add("PASS" if all(isinstance(x, dict) and x.get("jsonrpc") == "2.0" for x in got.values())
             else "FAIL", "每行都是合法 JSON-RPC 2.0")
         init = got.get(1, {}).get("result", {})
-        add("PASS" if init.get("serverInfo", {}).get("name") == "agent-browser" else "FAIL",
+        add("PASS" if init.get("serverInfo", {}).get("name") == "browser-mcp" else "FAIL",
             f"MCP initialize 返回 serverInfo={init.get('serverInfo')}")
         tools = got.get(2, {}).get("result", {}).get("tools", [])
         add("PASS" if len(tools) == 10 else "FAIL", f"MCP tools/list 返回 {len(tools)} 个工具")

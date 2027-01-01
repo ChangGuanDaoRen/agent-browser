@@ -122,7 +122,7 @@ test('two owners are isolated and one-page enforcement holds', async t => {
     return;
   }
 
-  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-browser-e2e-state-'));
+  const stateDir = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-mcp-e2e-state-'));
   const a = new McpClient('e2e-owner-a', stateDir);
   const b = new McpClient('e2e-owner-b', stateDir);
   const pageA = 'data:text/html,<title>Owner-A</title><h1>A</h1>';
